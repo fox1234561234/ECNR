@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    ECNR调音配置文件
+    车载回声消除与噪声抑制算法配置
+    
+    使用说明:
+    1. 修改参数后保存文件
+    2. 调用 ecnr_tuning_load_xml() 重新加载配置
+    3. 可运行时动态调整大部分参数
+-->
+<ecnr_config version="1.0.0" description="蓝牙电话默认配置">
+
+    <!-- ================================================================
+         基础配置
+         ================================================================ -->
+    <basic>
+        <sample_rate>16000</sample_rate>            <!-- 采样率: 8000/16000/32000/48000 -->
+        <frame_ms>10</frame_ms>                     <!-- 帧长: 10 或 20 ms -->
+        <mic_mode>single</mic_mode>                 <!-- MIC模式: single/dual -->
+        <scene>bt_phone</scene>                     <!-- 场景: bt_phone/carplay_phone/voice_recognition/custom -->
+    </basic>
+
+    <!-- ================================================================
+         模块使能开关
+         ================================================================ -->
+    <modules>
+        <enable_aec>true</enable_aec>               <!-- 回声消除 -->
+        <enable_ns>true</enable_ns>                 <!-- 噪声抑制 -->
+        <enable_agc>true</enable_agc>               <!-- 自动增益控制 -->
+        <enable_bf>true</enable_bf>                 <!-- 波束成形 (双MIC时有效) -->
+        <enable_preprocess>true</enable_preprocess> <!-- 预处理 -->
+        <enable_vad>true</enable_vad>               <!-- 语音活动检测 -->
+        <enable_cng>true</enable_cng>               <!-- 舒适噪声生成 -->
+    </modules>
+
+    <!-- ================================================================
+         AEC (回声消除) 调音参数
+         
+         调音建议:
+         - 回声严重时: 增大 filter_step_size (0.7-0.9)
+         - 双讲问题时: 降低 dtd_threshold (0.7-0.8)
+         - 残余回声时: 增大 res_suppression_max_db 绝对值
+         ================================================================ -->
+    <aec>
+        <!-- 自适应滤波器参数 -->
+        <filter>
+            <step_size>0.5</step_size>              <!-- 步长 [0.01-1.0], 越大收敛越快但稳定性降低 -->
+            <regularization>1e-6</regularization>   <!-- 正则化因子 [1e-8 - 1e-4] -->
+            <num_partitions>8</num_partitions>      <!-- 分区数 [2-16], 影响回声尾长支持 -->
+        </filter>
+
+        <!-- 延迟估计参数 -->
+        <delay>
+            <search_min_ms>0</search_min_ms>        <!-- 搜索最小延迟 (ms) -->
+            <search_max_ms>200</search_max_ms>      <!-- 搜索最大延迟 (ms), 根据系统延迟设置 -->
+            <correlation_threshold>0.5</correlation_threshold>  <!-- 相关阈值 [0.3-0.9] -->
+            <update_interval_frames>50</update_interval_frames> <!-- 更新间隔 (帧) -->
+        </delay>
+
+        <!-- 双讲检测参数 -->
+        <dtd>
+            <threshold>0.85</threshold>             <!-- 检测阈值 [0.5-2.0], 越低越敏感 -->
+            <hangover_frames>10</hangover_frames>   <!-- 保持帧数, 防止误判 -->
+            <near_energy_min_db>-50</near_energy_min_db>  <!-- 近端最小能量 (dB) -->
+            <coherence_threshold>0.6</coherence_threshold> <!-- 相干性阈值 [0.3-0.9] -->
+        </dtd>
+
+        <!-- 残余回声抑制参数 -->
+        <residual>
+            <suppression_min_db>-6</suppression_min_db>   <!-- 最小抑制 (dB) -->
+            <suppression_max_db>-40</suppression_max_db>  <!-- 最大抑制 (dB) -->
+            <echo_return_loss_db>15</echo_return_loss_db> <!-- 回波返回损耗估计 (dB) -->
+            <smoothing_factor>0.9</smoothing_factor>      <!-- 平滑因子 [0.7-0.99] -->
+            <enable_comfort_noise>true</enable_comfort_noise>  <!-- 舒适噪声 -->
+            <comfort_noise_level_db>-60</comfort_noise_level_db> <!-- 舒适噪声电平 (dB) -->
+        </residual>
+    </aec>
+
+    <!-- ================================================================
+         NS (噪声抑制) 调音参数
+         
+         调音建议:
+         - 噪声大时: 增大 over_subtraction (2.0-3.0)
+         - 语音失真时: 减小 over_subtraction, 增大 spectral_floor
+         - 音乐噪声时: 增大 time_smoothing 和 freq_smoothing
+         ================================================================ -->
+    <ns>
+        <!-- 噪声估计参数 (MCRA) -->
+        <noise_estimation>
+            <alpha_s>0.95</alpha_s>                 <!-- 平滑系数 [0.8-0.99] -->
+            <alpha_d>0.85</alpha_d>                 <!-- 噪声更新系数 [0.8-0.99] -->
+            <delta>2.0</delta>                      <!-- 最小值追踪偏移 -->
+            <min_track_len>96</min_track_len>       <!-- 最小值追踪窗口 (帧数) -->
+        </noise_estimation>
+
+        <!-- 语音存在概率 -->
+        <speech_probability>
+            <threshold>0.5</threshold>              <!-- 语音概率阈值 [0.3-0.8] -->
+            <alpha>0.9</alpha>                      <!-- 概率平滑系数 [0.7-0.95] -->
+        </speech_probability>
+
+        <!-- MMSE增益计算 -->
+        <gain>
+            <floor_db>-25</floor_db>                <!-- 增益下限 (dB), 越小抑制越强 -->
+            <max_db>0</max_db>                      <!-- 增益上限 (dB) -->
+            <over_subtraction>1.5</over_subtraction> <!-- 过减因子 [1.0-4.0], 越大噪声抑制越强 -->
+            <spectral_floor>0.03</spectral_floor>   <!-- 谱下限 [0.01-0.1], 保护语音成分 -->
+        </gain>
+
+        <!-- 后处理平滑 -->
+        <smoothing>
+            <time>0.8</time>                        <!-- 时间域平滑 [0.5-0.95] -->
+            <freq>0.5</freq>                        <!-- 频率域平滑 [0.3-0.7] -->
+            <enable_music_noise_reduction>true</enable_music_noise_reduction>
+        </smoothing>
+    </ns>
+
+    <!-- ================================================================
+         波束成形调音参数 (双MIC模式)
+         
+         调音建议:
+         - 根据MIC物理位置设置 mic_distance_mm
+         - 驾驶员位置设置 target_angle_deg
+         - 车内噪声大时启用 enable_postfilter
+         ================================================================ -->
+    <beamformer>
+        <!-- 几何参数 -->
+        <geometry>
+            <mic_distance_mm>60</mic_distance_mm>   <!-- MIC间距 (mm), 实测值 -->
+            <target_angle_deg>0</target_angle_deg>  <!-- 目标方向角 (度), 0=正前方 -->
+            <beam_width_deg>60</beam_width_deg>     <!-- 波束宽度 (度) -->
+        </geometry>
+
+        <!-- DSB参数 -->
+        <dsb>
+            <weight_main>0.7</weight_main>          <!-- 主MIC权重 [0.5-1.0] -->
+            <weight_ref>0.3</weight_ref>            <!-- 参考MIC权重 [0.0-0.5] -->
+        </dsb>
+
+        <!-- 自适应波束成形 -->
+        <adaptive>
+            <enable>false</enable>
+            <step_size>0.1</step_size>              <!-- 自适应步长 [0.01-0.5] -->
+            <constraint>0.5</constraint>            <!-- 约束因子 [0.1-1.0] -->
+            <update_interval>10</update_interval>   <!-- 更新间隔 (帧) -->
+        </adaptive>
+
+        <!-- 后滤波 -->
+        <postfilter>
+            <enable>true</enable>
+            <alpha>0.95</alpha>                     <!-- 平滑因子 [0.8-0.99] -->
+            <beta>1.0</beta>                        <!-- 抑制因子 [0.5-2.0] -->
+        </postfilter>
+    </beamformer>
+
+    <!-- ================================================================
+         AGC (自动增益控制) 调音参数
+         
+         调音建议:
+         - 根据应用设置 target_level_dbfs
+         - 动态范围大时降低 compression_ratio
+         ================================================================ -->
+    <agc>
+        <!-- 基础参数 -->
+        <basic>
+            <target_level_dbfs>-3</target_level_dbfs>   <!-- 目标电平 (dBFS) -->
+            <max_gain_db>20</max_gain_db>               <!-- 最大增益 (dB) -->
+            <min_gain_db>-10</min_gain_db>              <!-- 最小增益 (dB) -->
+        </basic>
+
+        <!-- 动态响应 -->
+        <dynamics>
+            <attack_time_ms>5</attack_time_ms>          <!-- 启动时间 (ms) -->
+            <release_time_ms>50</release_time_ms>       <!-- 释放时间 (ms) -->
+            <hold_time_ms>20</hold_time_ms>             <!-- 保持时间 (ms) -->
+        </dynamics>
+
+        <!-- 压缩/扩展 -->
+        <compression>
+            <threshold_db>-20</threshold_db>            <!-- 压缩门限 (dBFS) -->
+            <ratio>2.0</ratio>                          <!-- 压缩比 -->
+            <expansion_threshold_db>-60</expansion_threshold_db>  <!-- 扩展门限 -->
+            <expansion_ratio>0.5</expansion_ratio>      <!-- 扩展比 -->
+        </compression>
+
+        <!-- 限幅器 -->
+        <limiter>
+            <threshold_dbfs>-1</threshold_dbfs>         <!-- 限幅门限 (dBFS) -->
+            <attack_ms>0.5</attack_ms>                  <!-- 启动时间 (ms) -->
+            <release_ms>50</release_ms>                 <!-- 释放时间 (ms) -->
+        </limiter>
+    </agc>
+
+    <!-- ================================================================
+         预处理参数
+         ================================================================ -->
+    <preprocess>
+        <!-- 高通滤波器 -->
+        <highpass>
+            <enable>true</enable>
+            <freq_hz>80</freq_hz>                       <!-- 截止频率 (Hz), 50-200 -->
+            <order>2</order>                            <!-- 滤波器阶数 -->
+        </highpass>
+
+        <!-- DC去除 -->
+        <dc_removal>
+            <enable>true</enable>
+            <alpha>0.995</alpha>                        <!-- DC去除系数 -->
+        </dc_removal>
+
+        <!-- 预加重 -->
+        <preemphasis>
+            <enable>false</enable>
+            <coeff>0.97</coeff>                         <!-- 预加重系数 -->
+        </preemphasis>
+    </preprocess>
+
+    <!-- ================================================================
+         VAD (语音活动检测) 调音参数
+         
+         参考WebRTC VAD实现
+         模式说明:
+         - 0: Quality (高质量，保真优先)
+         - 1: Low Bitrate (低码率，平衡)
+         - 2: Aggressive (激进，抑制更多非语音)
+         - 3: Very Aggressive (非常激进)
+         ================================================================ -->
+    <vad>
+        <mode>1</mode>                              <!-- VAD模式 [0-3] -->
+        <hangover_time_ms>150</hangover_time_ms>   <!-- 挂起时间 (ms), 50-300 -->
+        <speech_threshold>0.5</speech_threshold>   <!-- 语音概率阈值 [0.3-0.8] -->
+    </vad>
+
+    <!-- ================================================================
+         CNG (舒适噪声生成) 调音参数
+         
+         静音段用舒适噪声填充，避免完全静音带来的不适
+         ================================================================ -->
+    <cng>
+        <min_noise_level_db>-50</min_noise_level_db>   <!-- 最小噪声电平 (dBFS) -->
+        <max_noise_level_db>-20</max_noise_level_db>   <!-- 最大噪声电平 (dBFS) -->
+        <smoothing_time_ms>50</smoothing_time_ms>      <!-- 平滑时间 (ms) -->
+        <enable_spectral_shaping>true</enable_spectral_shaping> <!-- 频谱塑形 -->
+    </cng>
+
+    <!-- ================================================================
+         调试选项
+         ================================================================ -->
+    <debug>
+        <enable_output>false</enable_output>
+        <output_path>/tmp/ecnr_debug/</output_path>
+    </debug>
+
+</ecnr_config>

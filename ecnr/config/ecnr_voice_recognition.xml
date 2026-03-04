@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    ECNR调音配置文件 - 语音识别场景
+    针对ASR/语音助手优化的参数配置
+    
+    优化目标:
+    - 最大化语音清晰度
+    - 强化噪声抑制
+    - 保护语音细节
+-->
+<ecnr_config version="1.0.0" description="语音识别场景配置">
+
+    <basic>
+        <sample_rate>16000</sample_rate>
+        <frame_ms>10</frame_ms>
+        <mic_mode>dual</mic_mode>
+        <scene>voice_recognition</scene>
+    </basic>
+
+    <modules>
+        <enable_aec>true</enable_aec>
+        <enable_ns>true</enable_ns>
+        <enable_agc>true</enable_agc>
+        <enable_bf>true</enable_bf>
+        <enable_preprocess>true</enable_preprocess>
+    </modules>
+
+    <!-- AEC: 保守策略，优先保护语音 -->
+    <aec>
+        <filter>
+            <step_size>0.4</step_size>
+            <regularization>1e-6</regularization>
+            <num_partitions>8</num_partitions>
+        </filter>
+        <delay>
+            <search_min_ms>0</search_min_ms>
+            <search_max_ms>200</search_max_ms>
+            <correlation_threshold>0.6</correlation_threshold>
+        </delay>
+        <dtd>
+            <threshold>0.9</threshold>
+            <hangover_frames>15</hangover_frames>
+            <coherence_threshold>0.7</coherence_threshold>
+        </dtd>
+        <residual>
+            <suppression_min_db>-6</suppression_min_db>
+            <suppression_max_db>-35</suppression_max_db>
+            <smoothing_factor>0.92</smoothing_factor>
+            <enable_comfort_noise>false</enable_comfort_noise>
+        </residual>
+    </aec>
+
+    <!-- NS: 强化噪声抑制，保护语音细节 -->
+    <ns>
+        <noise_estimation>
+            <alpha_s>0.96</alpha_s>
+            <alpha_d>0.88</alpha_d>
+            <delta>1.8</delta>
+            <min_track_len>100</min_track_len>
+        </noise_estimation>
+        <speech_probability>
+            <threshold>0.6</threshold>
+            <alpha>0.92</alpha>
+        </speech_probability>
+        <gain>
+            <floor_db>-30</floor_db>
+            <max_db>0</max_db>
+            <over_subtraction>2.0</over_subtraction>
+            <spectral_floor>0.02</spectral_floor>
+        </gain>
+        <smoothing>
+            <time>0.85</time>
+            <freq>0.55</freq>
+            <enable_music_noise_reduction>true</enable_music_noise_reduction>
+        </smoothing>
+    </ns>
+
+    <!-- 波束成形: 聚焦驾驶员位置 -->
+    <beamformer>
+        <geometry>
+            <mic_distance_mm>60</mic_distance_mm>
+            <target_angle_deg>-15</target_angle_deg>
+            <beam_width_deg>50</beam_width_deg>
+        </geometry>
+        <dsb>
+            <weight_main>0.75</weight_main>
+            <weight_ref>0.25</weight_ref>
+        </dsb>
+        <postfilter>
+            <enable>true</enable>
+            <alpha>0.93</alpha>
+            <beta>1.2</beta>
+        </postfilter>
+    </beamformer>
+
+    <!-- AGC: 归一化输出电平 -->
+    <agc>
+        <basic>
+            <target_level_dbfs>-6</target_level_dbfs>
+            <max_gain_db>15</max_gain_db>
+            <min_gain_db>-6</min_gain_db>
+        </basic>
+        <dynamics>
+            <attack_time_ms>3</attack_time_ms>
+            <release_time_ms>80</release_time_ms>
+            <hold_time_ms>30</hold_time_ms>
+        </dynamics>
+        <compression>
+            <threshold_db>-15</threshold_db>
+            <ratio>1.5</ratio>
+        </compression>
+        <limiter>
+            <threshold_dbfs>-3</threshold_dbfs>
+            <attack_ms>0.3</attack_ms>
+            <release_ms>30</release_ms>
+        </limiter>
+    </agc>
+
+    <preprocess>
+        <highpass>
+            <enable>true</enable>
+            <freq_hz>100</freq_hz>
+            <order>2</order>
+        </highpass>
+        <dc_removal>
+            <enable>true</enable>
+            <alpha>0.997</alpha>
+        </dc_removal>
+        <preemphasis>
+            <enable>true</enable>
+            <coeff>0.97</coeff>
+        </preemphasis>
+    </preprocess>
+
+    <debug>
+        <enable_output>false</enable_output>
+        <output_path>/tmp/ecnr_asr_debug/</output_path>
+    </debug>
+
+</ecnr_config>
